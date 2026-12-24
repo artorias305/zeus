@@ -11,9 +11,13 @@ main :: proc() {
         return
     }
 
+    rl.SetConfigFlags({.WINDOW_RESIZABLE})
+
     rl.InitWindow(1280, 720, "Zeus")
     defer rl.CloseWindow()
 
+    rl.SetExitKey(.KEY_NULL)
+    rl.SetTargetFPS(120)
     file_data, err := os.read_entire_file(os.args[1], context.allocator)
     assert(err == nil)
     defer delete(file_data)
@@ -37,12 +41,14 @@ main :: proc() {
     }
 
     font_size :: 16
-    line_height :: 20
+    line_height :: font_size * 1.25
 
     font := rl.LoadFontEx("assets/fonts/jetbrains-mono.ttf", font_size, nil, 0)
     defer rl.UnloadFont(font)
 
     for !rl.WindowShouldClose() {
+        defer free_all(context.temp_allocator)
+
         wheel := rl.GetMouseWheelMove()
 
         visible_lines := rl.GetScreenHeight() / line_height
@@ -65,8 +71,7 @@ main :: proc() {
                 break
             }
 
-            line := strings.clone_to_cstring(buffer.lines[line_index])
-            defer delete(line)
+            line := strings.clone_to_cstring(buffer.lines[line_index], context.temp_allocator)
 
             // rl.DrawText(line, 0, i * line_height, font_size, rl.WHITE)
             rl.DrawTextEx(font, line, {0, cast(f32)(i * line_height)}, font_size, 0, rl.WHITE)

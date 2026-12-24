@@ -39,12 +39,15 @@ main :: proc() {
     font_size :: 16
     line_height :: 20
 
+    font := rl.LoadFontEx("assets/fonts/jetbrains-mono.ttf", font_size, nil, 0)
+    defer rl.UnloadFont(font)
+
     for !rl.WindowShouldClose() {
         wheel := rl.GetMouseWheelMove()
 
         visible_lines := rl.GetScreenHeight() / line_height
 
-        buffer.first_view_line -= int(wheel * 3)
+        buffer.first_view_line -= cast(int)(wheel * 3)
 
         max_scroll := max(0, len(buffer.lines) - cast(int)visible_lines)
 
@@ -65,7 +68,8 @@ main :: proc() {
             line := strings.clone_to_cstring(buffer.lines[line_index])
             defer delete(line)
 
-            rl.DrawText(line, 0, i * line_height, font_size, rl.WHITE)
+            // rl.DrawText(line, 0, i * line_height, font_size, rl.WHITE)
+            rl.DrawTextEx(font, line, {0, cast(f32)(i * line_height)}, font_size, 0, rl.WHITE)
         }
     }
 }

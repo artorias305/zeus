@@ -29,13 +29,48 @@ main :: proc() {
         delete(normalized)
     }
 
-    data := strings.clone_to_cstring(normalized)
+    lines := strings.split(normalized, "\n")
+
+    buffer := Buffer{
+        lines = lines,
+        first_view_line = 0
+    }
+
+    font_size :: 16
+    line_height :: 20
 
     for !rl.WindowShouldClose() {
+        wheel := rl.GetMouseWheelMove()
+
+        visible_lines := rl.GetScreenHeight() / line_height
+
+        buffer.first_view_line -= int(wheel * 3)
+
+        max_scroll := max(0, len(buffer.lines) - cast(int)visible_lines)
+
+        buffer.first_view_line = clamp(buffer.first_view_line, 0, max_scroll)
+
         rl.BeginDrawing()
         defer rl.EndDrawing()
 
         rl.ClearBackground(rl.BLACK)
-        rl.DrawText(data, 0, 0, 16, rl.WHITE)
+
+        for i in 0 ..< visible_lines {
+            line_index := buffer.first_view_line + cast(int)i
+
+            if line_index >= len(buffer.lines) {
+                break
+            }
+
+            line := strings.clone_to_cstring(buffer.lines[line_index])
+            defer delete(line)
+
+            rl.DrawText(line, 0, i * line_height, font_size, rl.WHITE)
+        }
     }
+}
+
+Buffer :: struct {
+    lines:           []string,
+    first_view_line: int,
 }

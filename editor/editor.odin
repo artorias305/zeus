@@ -14,9 +14,7 @@ Editor :: struct {
 }
 
 init :: proc(buf: ^buffer.Buffer) -> Editor {
-	return Editor {
-		buffer = buf,
-	}
+	return Editor{buffer = buf}
 }
 
 update :: proc(ed: ^Editor, screen_height, line_height, char_width: f32) {
@@ -60,9 +58,5 @@ update :: proc(ed: ^Editor, screen_height, line_height, char_width: f32) {
 }
 
 clamp_cursor :: proc(ed: ^Editor) {
-	ed.cursor.x = clamp(
-		ed.cursor.x,
-		0,
-		buffer.line_length(ed.buffer, ed.cursor.y),
-	)
+	ed.cursor.x = clamp(ed.cursor.x, 0, buffer.line_length(ed.buffer, ed.cursor.y))
 }

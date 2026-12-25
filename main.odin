@@ -30,7 +30,7 @@ main :: proc() {
 		return
 	}
 
-	rl.SetConfigFlags({.WINDOW_RESIZABLE})
+	rl.SetConfigFlags({.WINDOW_RESIZABLE, .WINDOW_HIGHDPI})
 
 	rl.InitWindow(1280, 720, "Zeus")
 	defer rl.CloseWindow()
@@ -38,12 +38,14 @@ main :: proc() {
 	rl.SetExitKey(.KEY_NULL)
 	rl.SetTargetFPS(120)
 
+	dpi_scale := rl.GetWindowScaleDPI().x
+
 	buf := buffer.from_filename(os.args[1])
 	defer buffer.destroy(&buf)
 
 	ed := editor.init(&buf)
 
-	rend := renderer.init("assets/fonts/jetbrains-mono.ttf", 16)
+	rend := renderer.init("assets/fonts/jetbrains-mono.ttf", 16, dpi_scale)
 	defer renderer.destroy(&rend)
 
 	for !rl.WindowShouldClose() {

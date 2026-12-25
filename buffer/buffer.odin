@@ -26,10 +26,7 @@ from_filename :: proc(filename: string) -> Buffer {
 	lines, split_err := strings.split(content, "\n")
 	assert(split_err == nil)
 
-	return Buffer {
-		content = content,
-		lines = lines,
-	}
+	return Buffer{content = content, lines = lines}
 }
 
 destroy :: proc(buf: ^Buffer) {

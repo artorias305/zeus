@@ -57,7 +57,7 @@ main :: proc() {
 
         visible_lines := rl.GetScreenHeight() / line_height
 
-        buffer.first_view_line -= cast(int)(wheel * 3)
+        buffer.first_view_line -= cast(int)wheel
 
         max_scroll := max(0, len(buffer.lines) - cast(int)visible_lines)
 

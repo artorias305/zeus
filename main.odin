@@ -76,6 +76,16 @@ main :: proc() {
             buffer.cursor_position.y = max(buffer.cursor_position.y - 1, 0)
         }
 
+        if rl.IsMouseButtonPressed(.LEFT) {
+            mouse_position := rl.GetMousePosition()
+
+            cursor_cell: [2]int = {cast(int)(mouse_position.x / char_size.x), cast(int)(mouse_position.y / line_height)}
+
+            cursor_cell.x = min(cursor_cell.x, len(buffer.lines[cursor_cell.y]))
+
+            buffer.cursor_position = {cast(f32)cursor_cell.x, cast(f32)cursor_cell.y}
+        }
+
         rl.BeginDrawing()
         defer rl.EndDrawing()
 

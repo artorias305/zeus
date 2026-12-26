@@ -6,16 +6,23 @@ import "core:text/edit"
 import "core:unicode/utf8"
 import rl "vendor:raylib"
 
+DOUBLE_CLICK_TIME :: 0.35
+DOUBLE_CLICK_DISTANCE_SQ :: 16.0
+
 Line :: struct {
 	start, end: int,
 }
 
 Editor :: struct {
-	buffer:          ^buffer.Buffer,
-	state:           edit.State,
-	first_view_line: int,
-	desired_x:       f32,
-	lines:           [dynamic]Line,
+	buffer:           ^buffer.Buffer,
+	state:            edit.State,
+	first_view_line:  int,
+	desired_x:        f32,
+	lines:            [dynamic]Line,
+	dragging:         bool,
+	last_click_time:  f64,
+	last_click_pos:   rl.Vector2,
+	click_count:      int,
 }
 
 Mod_Kind :: enum {
@@ -131,16 +138,62 @@ update :: proc(ed: ^Editor, screen_height, line_height: f32, font: rl.Font, font
 		}
 	}
 
-	if rl.IsMouseButtonPressed(.LEFT) {
-		offset := offset_at_mouse(ed, font, font_size, line_height)
-		ed.state.selection = {offset, offset}
-		ed.state.moved_vertically = false
-	}
+	handle_mouse(ed, font, font_size, line_height, visible_lines)
 
 	if ed.state.selection != before {
 		ensure_caret_visible(ed, visible_lines)
 	}
 	clamp_scroll(ed, visible_lines)
+}
+
+handle_mouse :: proc(
+	ed: ^Editor,
+	font: rl.Font,
+	font_size: f32,
+	line_height: f32,
+	visible_lines: int,
+) {
+	mouse := rl.GetMousePosition()
+
+	if rl.IsMouseButtonPressed(.LEFT) {
+		now := rl.GetTime()
+		dx := mouse.x - ed.last_click_pos.x
+		dy := mouse.y - ed.last_click_pos.y
+		if now - ed.last_click_time <= DOUBLE_CLICK_TIME &&
+		   dx * dx + dy * dy <= DOUBLE_CLICK_DISTANCE_SQ {
+			ed.click_count += 1
+		} else {
+			ed.click_count = 1
+		}
+		ed.last_click_time = now
+		ed.last_click_pos = mouse
+
+		offset := offset_at_mouse(ed, font, font_size, line_height)
+		ed.state.moved_vertically = false
+		ed.state.selection = {offset, offset}
+
+		switch {
+		case ed.click_count == 2:
+			prepare_command(ed, .Select_Word, font, font_size, visible_lines)
+			edit.perform_command(&ed.state, .Select_Word)
+			ed.dragging = false
+		case ed.click_count >= 3:
+			prepare_command(ed, .Select_Hard_Line, font, font_size, visible_lines)
+			edit.perform_command(&ed.state, .Select_Hard_Line)
+			ed.dragging = false
+		case:
+			ed.dragging = true
+		}
+	}
+
+	if ed.dragging && rl.IsMouseButtonDown(.LEFT) {
+		ed.state.selection[0] = offset_at_mouse(ed, font, font_size, line_height)
+		ed.state.moved_vertically = false
+	}
+
+	if rl.IsMouseButtonReleased(.LEFT) {
+		ed.dragging = false
+	}
 }
 
 modifier_keys_down :: proc() -> (primary, word, shift: bool) {

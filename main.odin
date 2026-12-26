@@ -66,7 +66,9 @@ main :: proc() {
 
 		rl.ClearBackground(rl.BLACK)
 
-		editor.update(&ed, f32(rl.GetScreenHeight()), rend.line_height, rend.char_width)
+		if !exp.should_draw {
+			editor.update(&ed, f32(rl.GetScreenHeight()), rend.line_height, rend.char_width)
+		}
 		renderer.draw(&rend, &ed)
 
 		if rl.IsKeyDown(.LEFT_CONTROL) && rl.IsKeyPressed(.O) {
@@ -74,7 +76,11 @@ main :: proc() {
 		}
 
 		if exp.should_draw {
-			file_explorer.draw_and_update(&exp)
+			if open_path, should_open := file_explorer.draw_and_update(&exp); should_open {
+				buffer.destroy(&buf)
+				buf = buffer.from_filename(open_path)
+				ed = editor.init(&buf)
+			}
 		}
 	}
 }

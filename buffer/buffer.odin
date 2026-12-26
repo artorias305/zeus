@@ -13,7 +13,7 @@ from_filename :: proc(filename: string) -> Buffer {
 	assert(err == nil)
 	defer delete(file_data)
 
-	buf := Buffer{
+	buf := Buffer {
 		filename = strings.clone(filename),
 		builder  = strings.builder_make(),
 	}
@@ -21,7 +21,7 @@ from_filename :: proc(filename: string) -> Buffer {
 	content := string(file_data)
 	when ODIN_OS == .Windows {
 		replaced, was_allocation := strings.replace_all(content, "\r\n", "\n")
-		defer if was_allocation { delete(replaced) }
+		defer if was_allocation {delete(replaced)}
 		strings.write_string(&buf.builder, replaced)
 	} else {
 		strings.write_string(&buf.builder, content)

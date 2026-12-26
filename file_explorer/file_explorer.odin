@@ -14,7 +14,14 @@ FileExplorer :: struct {
 	path_buffer:      [PATH_BUFFER_SIZE]byte,
 }
 
-draw_and_update :: proc(exp: ^FileExplorer, font: rl.Font, font_size: f32) -> (open_path: string, should_open: bool) {
+draw_and_update :: proc(
+	exp: ^FileExplorer,
+	font: rl.Font,
+	font_size: f32,
+) -> (
+	open_path: string,
+	should_open: bool,
+) {
 	target := explorer_position_and_size()
 
 	exp.should_draw = true
@@ -61,10 +68,7 @@ draw_and_update :: proc(exp: ^FileExplorer, font: rl.Font, font_size: f32) -> (o
 		is_selected := i == exp.idx
 
 		if is_selected {
-			rl.DrawRectangleRec(
-				{target.x + 2, y, target.width - 4, line_height},
-				rl.GRAY,
-			)
+			rl.DrawRectangleRec({target.x + 2, y, target.width - 4, line_height}, rl.GRAY)
 		}
 
 		suffix := ""

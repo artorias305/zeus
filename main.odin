@@ -82,7 +82,13 @@ main :: proc() {
 		rl.ClearBackground(rl.BLACK)
 
 		if !exp.should_draw {
-			editor.update(&ed, f32(rl.GetScreenHeight()), rend.line_height, rend.font, rend.font_size)
+			editor.update(
+				&ed,
+				f32(rl.GetScreenHeight()),
+				rend.line_height,
+				rend.font,
+				rend.font_size,
+			)
 		}
 		renderer.draw(&rend, &ed)
 
@@ -97,8 +103,11 @@ main :: proc() {
 		}
 
 		if exp.should_draw {
-			if open_path, should_open := file_explorer.draw_and_update(&exp, gui_font, gui_font_size);
-			   should_open {
+			if open_path, should_open := file_explorer.draw_and_update(
+				&exp,
+				gui_font,
+				gui_font_size,
+			); should_open {
 				editor.destroy(&ed)
 				buffer.destroy(&buf)
 				buf = buffer.from_filename(open_path)

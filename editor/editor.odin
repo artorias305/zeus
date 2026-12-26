@@ -14,15 +14,15 @@ Line :: struct {
 }
 
 Editor :: struct {
-	buffer:           ^buffer.Buffer,
-	state:            edit.State,
-	first_view_line:  int,
-	desired_x:        f32,
-	lines:            [dynamic]Line,
-	dragging:         bool,
-	last_click_time:  f64,
-	last_click_pos:   rl.Vector2,
-	click_count:      int,
+	buffer:          ^buffer.Buffer,
+	state:           edit.State,
+	first_view_line: int,
+	desired_x:       f32,
+	lines:           [dynamic]Line,
+	dragging:        bool,
+	last_click_time: f64,
+	last_click_pos:  rl.Vector2,
+	click_count:     int,
 }
 
 Mod_Kind :: enum {
@@ -38,40 +38,40 @@ Key_Binding :: struct {
 	cmd:   edit.Command,
 }
 
-KEY_BINDINGS :: []Key_Binding{
-	{.LEFT,      .None,    false, .Left},
-	{.LEFT,      .None,    true,  .Select_Left},
-	{.LEFT,      .Word,    false, .Word_Left},
-	{.LEFT,      .Word,    true,  .Select_Word_Left},
-	{.RIGHT,     .None,    false, .Right},
-	{.RIGHT,     .None,    true,  .Select_Right},
-	{.RIGHT,     .Word,    false, .Word_Right},
-	{.RIGHT,     .Word,    true,  .Select_Word_Right},
-	{.UP,        .None,    false, .Up},
-	{.UP,        .None,    true,  .Select_Up},
-	{.DOWN,      .None,    false, .Down},
-	{.DOWN,      .None,    true,  .Select_Down},
-	{.PAGE_UP,   .None,    false, .Page_Up},
-	{.PAGE_UP,   .None,    true,  .Select_Page_Up},
-	{.PAGE_DOWN, .None,    false, .Page_Down},
-	{.PAGE_DOWN, .None,    true,  .Select_Page_Down},
-	{.HOME,      .None,    false, .Hard_Line_Start},
-	{.HOME,      .None,    true,  .Select_Hard_Line_Start},
-	{.END,       .None,    false, .Hard_Line_End},
-	{.END,       .None,    true,  .Select_Hard_Line_End},
-	{.BACKSPACE, .None,    false, .Backspace},
-	{.BACKSPACE, .Word,    false, .Delete_Word_Left},
-	{.DELETE,    .None,    false, .Delete},
-	{.DELETE,    .Word,    false, .Delete_Word_Right},
-	{.A,         .Primary, false, .Select_All},
-	{.C,         .Primary, false, .Copy},
-	{.X,         .Primary, false, .Cut},
-	{.V,         .Primary, false, .Paste},
-	{.Z,         .Primary, false, .Undo},
-	{.Z,         .Primary, true,  .Redo},
-	{.Y,         .Primary, false, .Redo},
-	{.ENTER,     .None,    false, .New_Line},
-	{.KP_ENTER,  .None,    false, .New_Line},
+KEY_BINDINGS :: []Key_Binding {
+	{.LEFT, .None, false, .Left},
+	{.LEFT, .None, true, .Select_Left},
+	{.LEFT, .Word, false, .Word_Left},
+	{.LEFT, .Word, true, .Select_Word_Left},
+	{.RIGHT, .None, false, .Right},
+	{.RIGHT, .None, true, .Select_Right},
+	{.RIGHT, .Word, false, .Word_Right},
+	{.RIGHT, .Word, true, .Select_Word_Right},
+	{.UP, .None, false, .Up},
+	{.UP, .None, true, .Select_Up},
+	{.DOWN, .None, false, .Down},
+	{.DOWN, .None, true, .Select_Down},
+	{.PAGE_UP, .None, false, .Page_Up},
+	{.PAGE_UP, .None, true, .Select_Page_Up},
+	{.PAGE_DOWN, .None, false, .Page_Down},
+	{.PAGE_DOWN, .None, true, .Select_Page_Down},
+	{.HOME, .None, false, .Hard_Line_Start},
+	{.HOME, .None, true, .Select_Hard_Line_Start},
+	{.END, .None, false, .Hard_Line_End},
+	{.END, .None, true, .Select_Hard_Line_End},
+	{.BACKSPACE, .None, false, .Backspace},
+	{.BACKSPACE, .Word, false, .Delete_Word_Left},
+	{.DELETE, .None, false, .Delete},
+	{.DELETE, .Word, false, .Delete_Word_Right},
+	{.A, .Primary, false, .Select_All},
+	{.C, .Primary, false, .Copy},
+	{.X, .Primary, false, .Cut},
+	{.V, .Primary, false, .Paste},
+	{.Z, .Primary, false, .Undo},
+	{.Z, .Primary, true, .Redo},
+	{.Y, .Primary, false, .Redo},
+	{.ENTER, .None, false, .New_Line},
+	{.KP_ENTER, .None, false, .New_Line},
 }
 
 init :: proc(ed: ^Editor, buf: ^buffer.Buffer) {
@@ -199,11 +199,11 @@ handle_mouse :: proc(
 modifier_keys_down :: proc() -> (primary, word, shift: bool) {
 	when ODIN_OS == .Darwin {
 		primary = rl.IsKeyDown(.LEFT_SUPER) || rl.IsKeyDown(.RIGHT_SUPER)
-		word    = rl.IsKeyDown(.LEFT_ALT) || rl.IsKeyDown(.RIGHT_ALT)
+		word = rl.IsKeyDown(.LEFT_ALT) || rl.IsKeyDown(.RIGHT_ALT)
 	} else {
 		ctrl := rl.IsKeyDown(.LEFT_CONTROL) || rl.IsKeyDown(.RIGHT_CONTROL)
 		primary = ctrl
-		word    = ctrl
+		word = ctrl
 	}
 	shift = rl.IsKeyDown(.LEFT_SHIFT) || rl.IsKeyDown(.RIGHT_SHIFT)
 	return
@@ -234,8 +234,14 @@ mods_match :: proc(mod: Mod_Kind, primary, word, shift_down, shift: bool) -> boo
 
 is_vertical_command :: proc(cmd: edit.Command) -> bool {
 	#partial switch cmd {
-	case .Up, .Down, .Page_Up, .Page_Down,
-	     .Select_Up, .Select_Down, .Select_Page_Up, .Select_Page_Down:
+	case .Up,
+	     .Down,
+	     .Page_Up,
+	     .Page_Down,
+	     .Select_Up,
+	     .Select_Down,
+	     .Select_Page_Up,
+	     .Select_Page_Down:
 		return true
 	}
 	return false
@@ -370,7 +376,8 @@ offset_for_x_on_line :: proc(
 	it := utf8.decode_grapheme_iterator_make(line_text)
 	for _, grapheme in utf8.decode_grapheme_iterate(&it) {
 		end := grapheme.byte_index + len(grapheme.text)
-		if distance := abs(text_width(font, font_size, line_text[:end]) - target_x); distance < best {
+		if distance := abs(text_width(font, font_size, line_text[:end]) - target_x);
+		   distance < best {
 			best = distance
 			best_offset = line.start + end
 		}
@@ -378,12 +385,7 @@ offset_for_x_on_line :: proc(
 	return best_offset
 }
 
-offset_at_mouse :: proc(
-	ed: ^Editor,
-	font: rl.Font,
-	font_size: f32,
-	line_height: f32,
-) -> int {
+offset_at_mouse :: proc(ed: ^Editor, font: rl.Font, font_size: f32, line_height: f32) -> int {
 	mouse := rl.GetMousePosition()
 	row := max(int(mouse.y / line_height), 0)
 	line_index := clamp(ed.first_view_line + row, 0, len(ed.lines) - 1)

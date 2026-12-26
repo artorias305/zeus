@@ -99,6 +99,16 @@ init :: proc(ed: ^Editor, buf: ^buffer.Buffer) {
 	rebuild_layout(ed)
 }
 
+reload :: proc(ed: ^Editor) {
+	text_len := len(strings.to_string(ed.buffer.builder))
+	anchor := clamp(ed.state.selection[0], 0, text_len)
+	caret := clamp(ed.state.selection[1], 0, text_len)
+
+	edit.setup_once(&ed.state, &ed.buffer.builder)
+	ed.state.selection = {anchor, caret}
+	rebuild_layout(ed)
+}
+
 destroy :: proc(ed: ^Editor) {
 	delete(ed.lines)
 	edit.destroy(&ed.state)

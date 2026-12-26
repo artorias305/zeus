@@ -3,6 +3,7 @@ package buffer
 import "core:os"
 import "core:strings"
 import "core:testing"
+import "core:time"
 
 @(test)
 test_from_filename_reads_content_and_save_roundtrips :: proc(t: ^testing.T) {
@@ -103,4 +104,62 @@ test_destroy_resets_buffer :: proc(t: ^testing.T) {
 
 	testing.expect_value(t, buf.filename, "")
 	testing.expect_value(t, len(buf.builder.buf), 0)
+}
+
+@(test)
+test_file_changed_externally_handles_missing_file :: proc(t: ^testing.T) {
+	buf := Buffer {
+		filename = strings.clone("/tmp/zeus_test_buffer_missing_dir/sub/file.txt"),
+		builder  = strings.builder_make(),
+	}
+	defer destroy(&buf)
+
+	testing.expect_value(t, file_changed_externally(buf), false)
+	testing.expect(t, !reload(&buf), "reloading a missing file must fail")
+}
+
+@(test)
+test_save_updates_last_saved :: proc(t: ^testing.T) {
+	dir :: "/tmp/zeus_test_buffer_save_tracks_time"
+	path :: "/tmp/zeus_test_buffer_save_tracks_time/file.txt"
+
+	os.remove_all(dir)
+	defer os.remove_all(dir)
+	testing.expect(t, os.make_directory_all(dir) == nil, "could not create test directory")
+	testing.expect(t, os.write_entire_file(path, "hello") == nil, "could not write test file")
+
+	buf := from_filename(path)
+	defer destroy(&buf)
+
+	strings.builder_reset(&buf.builder)
+	strings.write_string(&buf.builder, "hello again")
+	testing.expect(t, save(&buf), "save should succeed")
+	testing.expect_value(t, file_changed_externally(buf), false)
+}
+
+@(test)
+test_reload_updates_buffer_from_external_change :: proc(t: ^testing.T) {
+	dir :: "/tmp/zeus_test_buffer_reload"
+	path :: "/tmp/zeus_test_buffer_reload/file.txt"
+
+	os.remove_all(dir)
+	defer os.remove_all(dir)
+	testing.expect(t, os.make_directory_all(dir) == nil, "could not create test directory")
+	testing.expect(t, os.write_entire_file(path, "original\n") == nil, "could not write test file")
+
+	buf := from_filename(path)
+	defer destroy(&buf)
+	testing.expect_value(t, file_changed_externally(buf), false)
+
+	time.sleep(10 * time.Millisecond)
+	testing.expect(
+		t,
+		os.write_entire_file(path, "external\n") == nil,
+		"could not overwrite test file",
+	)
+
+	testing.expect_value(t, file_changed_externally(buf), true)
+	testing.expect(t, reload(&buf), "reload should succeed")
+	testing.expect_value(t, strings.to_string(buf.builder), "external\n")
+	testing.expect_value(t, file_changed_externally(buf), false)
 }

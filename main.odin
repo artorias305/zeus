@@ -80,6 +80,10 @@ main :: proc() {
 
 		rl.ClearBackground(rl.BLACK)
 
+		if buffer.file_changed_externally(buf) && buffer.reload(&buf) {
+			editor.reload(&ed)
+		}
+
 		if !exp.should_draw {
 			editor.update(
 				&ed,

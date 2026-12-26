@@ -266,11 +266,9 @@ prepare_command :: proc(
 		return
 	}
 
-	desired_x := ed.desired_x
 	if !ed.state.moved_vertically {
-		desired_x = caret_x(ed, font, font_size, caret)
+		ed.desired_x = caret_x(ed, font, font_size, caret)
 	}
-	ed.desired_x = desired_x
 
 	page_step := max(visible_lines - 1, 1)
 	delta := 0
@@ -287,7 +285,7 @@ prepare_command :: proc(
 
 	target_index := clamp(line_index + delta, 0, len(ed.lines) - 1)
 	target := ed.lines[target_index]
-	target_offset := offset_for_x_on_line(font, font_size, text, target, desired_x)
+	target_offset := offset_for_x_on_line(font, font_size, text, target, ed.desired_x)
 
 	#partial switch cmd {
 	case .Up, .Select_Up:
@@ -328,13 +326,11 @@ line_index_at_offset :: proc(ed: ^Editor, offset: int) -> int {
 }
 
 clamp_scroll :: proc(ed: ^Editor, visible_lines: int) {
-	max_first := max(0, len(ed.lines) - visible_lines)
-	ed.first_view_line = clamp(ed.first_view_line, 0, max_first)
+	ed.first_view_line = clamp(ed.first_view_line, 0, max(0, len(ed.lines) - visible_lines))
 }
 
 ensure_caret_visible :: proc(ed: ^Editor, visible_lines: int) {
-	text := strings.to_string(ed.buffer.builder)
-	caret := clamp(ed.state.selection[0], 0, len(text))
+	caret := clamp(ed.state.selection[0], 0, len(strings.to_string(ed.buffer.builder)))
 	line_index := line_index_at_offset(ed, caret)
 
 	if line_index < ed.first_view_line {
@@ -356,8 +352,7 @@ text_width :: proc(font: rl.Font, font_size: f32, text: string) -> f32 {
 caret_x :: proc(ed: ^Editor, font: rl.Font, font_size: f32, offset: int) -> f32 {
 	text := strings.to_string(ed.buffer.builder)
 	pos := clamp(offset, 0, len(text))
-	line_index := line_index_at_offset(ed, pos)
-	line := ed.lines[line_index]
+	line := ed.lines[line_index_at_offset(ed, pos)]
 	clamped := clamp(pos, line.start, line.end)
 	return text_width(font, font_size, text[line.start:clamped])
 }
@@ -388,8 +383,7 @@ offset_for_x_on_line :: proc(
 offset_at_mouse :: proc(ed: ^Editor, font: rl.Font, font_size: f32, line_height: f32) -> int {
 	mouse := rl.GetMousePosition()
 	row := max(int(mouse.y / line_height), 0)
-	line_index := clamp(ed.first_view_line + row, 0, len(ed.lines) - 1)
-	line := ed.lines[line_index]
+	line := ed.lines[clamp(ed.first_view_line + row, 0, len(ed.lines) - 1)]
 	text := strings.to_string(ed.buffer.builder)
 	return offset_for_x_on_line(font, font_size, text, line, mouse.x)
 }

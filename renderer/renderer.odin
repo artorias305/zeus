@@ -34,11 +34,6 @@ destroy :: proc(rend: ^Renderer) {
 }
 
 draw :: proc(rend: ^Renderer, ed: ^editor.Editor) {
-	rl.BeginDrawing()
-	defer rl.EndDrawing()
-
-	rl.ClearBackground(rl.BLACK)
-
 	visible_lines := int(f32(rl.GetScreenHeight()) / rend.line_height)
 
 	for i in 0 ..< visible_lines {

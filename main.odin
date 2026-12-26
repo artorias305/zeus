@@ -2,6 +2,7 @@ package main
 
 import "./buffer"
 import "./editor"
+import "./file_explorer"
 import "./renderer"
 import "core:fmt"
 import "core:mem"
@@ -48,10 +49,32 @@ main :: proc() {
 	rend := renderer.init("assets/fonts/jetbrains-mono.ttf", 16, dpi_scale)
 	defer renderer.destroy(&rend)
 
+	sources_directory, err := os.get_working_directory(context.allocator)
+	assert(err == nil)
+	defer delete(sources_directory)
+
+	exp := file_explorer.FileExplorer {
+		source_directory = sources_directory,
+		should_draw      = false,
+	}
+
 	for !rl.WindowShouldClose() {
 		defer free_all(context.temp_allocator)
 
+		rl.BeginDrawing()
+		defer rl.EndDrawing()
+
+		rl.ClearBackground(rl.BLACK)
+
 		editor.update(&ed, f32(rl.GetScreenHeight()), rend.line_height, rend.char_width)
 		renderer.draw(&rend, &ed)
+
+		if rl.IsKeyDown(.LEFT_CONTROL) && rl.IsKeyPressed(.O) {
+			exp.should_draw = true
+		}
+
+		if exp.should_draw {
+			file_explorer.draw_and_update(&exp)
+		}
 	}
 }

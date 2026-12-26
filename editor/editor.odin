@@ -47,7 +47,7 @@ update :: proc(ed: ^Editor, screen_height, line_height, char_width: f32) {
 
 		cell := Cursor {
 			x = max(int(mouse_position.x / char_width), 0),
-			y = max(int(mouse_position.y / line_height), 0),
+			y = ed.first_view_line + max(int(mouse_position.y / line_height), 0),
 		}
 
 		cell.y = clamp(cell.y, 0, max(buffer.line_count(ed.buffer) - 1, 0))

@@ -12,7 +12,11 @@ test_from_filename_reads_content_and_save_roundtrips :: proc(t: ^testing.T) {
 	os.remove_all(dir)
 	defer os.remove_all(dir)
 	testing.expect(t, os.make_directory_all(dir) == nil, "could not create test directory")
-	testing.expect(t, os.write_entire_file(path, "hello\nworld\n") == nil, "could not write test file")
+	testing.expect(
+		t,
+		os.write_entire_file(path, "hello\nworld\n") == nil,
+		"could not write test file",
+	)
 
 	buf := from_filename(path)
 	defer destroy(&buf)

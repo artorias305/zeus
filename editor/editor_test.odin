@@ -23,7 +23,7 @@ test_rebuild_layout_splits_lines :: proc(t: ^testing.T) {
 		text:     string,
 		expected: []Line,
 	}
-	cases := [?]Case{
+	cases := [?]Case {
 		{"", {{0, 0}}},
 		{"abc", {{0, 3}}},
 		{"abc\n", {{0, 3}, {4, 4}}},
@@ -73,16 +73,7 @@ test_line_index_at_offset :: proc(t: ^testing.T) {
 	cases := [?]struct {
 		offset:   int,
 		expected: int,
-	}{
-		{-1, 0},
-		{0, 0},
-		{1, 0},
-		{2, 0},
-		{3, 1},
-		{5, 1},
-		{6, 2},
-		{100, 2},
-	}
+	}{{-1, 0}, {0, 0}, {1, 0}, {2, 0}, {3, 1}, {5, 1}, {6, 2}, {100, 2}}
 
 	for c in cases {
 		testing.expect_value(t, line_index_at_offset(&ed, c.offset), c.expected)
@@ -169,7 +160,7 @@ test_ensure_caret_visible :: proc(t: ^testing.T) {
 
 @(test)
 test_is_vertical_command :: proc(t: ^testing.T) {
-	vertical := [?]edit.Command{
+	vertical := [?]edit.Command {
 		.Up,
 		.Down,
 		.Page_Up,
@@ -183,7 +174,7 @@ test_is_vertical_command :: proc(t: ^testing.T) {
 		testing.expect_value(t, is_vertical_command(cmd), true)
 	}
 
-	horizontal := [?]edit.Command{
+	horizontal := [?]edit.Command {
 		.None,
 		.Left,
 		.Right,

@@ -53,7 +53,6 @@ main :: proc() {
 	gui_font_size :: 18
 
 	mono_atlas_size := cast(i32)math.round(mono_font_size * dpi_scale)
-	gui_atlas_size := cast(i32)math.round(gui_font_size * dpi_scale)
 
 	mono_font := rl.LoadFontEx("assets/fonts/jetbrains-mono.ttf", mono_atlas_size, nil, 0)
 	rl.SetTextureFilter(mono_font.texture, .POINT)

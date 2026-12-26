@@ -84,7 +84,13 @@ main :: proc() {
 		}
 		renderer.draw(&rend, &ed)
 
-		if rl.IsKeyDown(.LEFT_CONTROL) && rl.IsKeyPressed(.O) {
+		mod_key: rl.KeyboardKey = .LEFT_CONTROL
+
+		when ODIN_OS == .Darwin {
+			mod_key = .LEFT_SUPER
+		}
+
+		if rl.IsKeyDown(mod_key) && rl.IsKeyPressed(.O) {
 			exp.should_draw = true
 		}
 

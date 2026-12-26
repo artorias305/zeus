@@ -2,7 +2,6 @@ package renderer
 
 import "../buffer"
 import "../editor"
-import "core:math"
 import "core:strings"
 import rl "vendor:raylib"
 
@@ -13,11 +12,7 @@ Renderer :: struct {
 	char_width:  f32,
 }
 
-init :: proc(font_path: cstring, font_size: f32, dpi_scale: f32) -> Renderer {
-	atlas_size := cast(i32)math.round(font_size * dpi_scale)
-
-	font := rl.LoadFontEx(font_path, atlas_size, nil, 0)
-	rl.SetTextureFilter(font.texture, .POINT)
+init :: proc(font: rl.Font, font_size: f32, dpi_scale: f32) -> Renderer {
 	char_size := rl.MeasureTextEx(font, "M", font_size, 0)
 
 	return Renderer {

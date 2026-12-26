@@ -5,6 +5,7 @@ import "./editor"
 import "./file_explorer"
 import "./renderer"
 import "core:fmt"
+import "core:math"
 import "core:mem"
 import "core:os"
 import rl "vendor:raylib"
@@ -46,7 +47,19 @@ main :: proc() {
 
 	ed := editor.init(&buf)
 
-	rend := renderer.init("assets/fonts/jetbrains-mono.ttf", 16, dpi_scale)
+	mono_font_size :: 16
+	gui_font_size :: 18
+
+	mono_atlas_size := cast(i32)math.round(mono_font_size * dpi_scale)
+	gui_atlas_size := cast(i32)math.round(gui_font_size * dpi_scale)
+
+	mono_font := rl.LoadFontEx("assets/fonts/jetbrains-mono.ttf", mono_atlas_size, nil, 0)
+	rl.SetTextureFilter(mono_font.texture, .POINT)
+
+	gui_font := rl.LoadFontEx("assets/fonts/inter.ttf", mono_atlas_size, nil, 0)
+	rl.SetTextureFilter(gui_font.texture, .POINT)
+
+	rend := renderer.init(mono_font, 16, dpi_scale)
 	defer renderer.destroy(&rend)
 
 	sources_directory, err := os.get_working_directory(context.allocator)
@@ -76,7 +89,8 @@ main :: proc() {
 		}
 
 		if exp.should_draw {
-			if open_path, should_open := file_explorer.draw_and_update(&exp); should_open {
+			if open_path, should_open := file_explorer.draw_and_update(&exp, gui_font, gui_font_size);
+			   should_open {
 				buffer.destroy(&buf)
 				buf = buffer.from_filename(open_path)
 				ed = editor.init(&buf)

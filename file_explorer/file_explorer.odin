@@ -14,7 +14,7 @@ FileExplorer :: struct {
 	path_buffer:      [PATH_BUFFER_SIZE]byte,
 }
 
-draw_and_update :: proc(exp: ^FileExplorer) -> (open_path: string, should_open: bool) {
+draw_and_update :: proc(exp: ^FileExplorer, font: rl.Font, font_size: f32) -> (open_path: string, should_open: bool) {
 	target := explorer_position_and_size()
 
 	exp.should_draw = true
@@ -43,7 +43,6 @@ draw_and_update :: proc(exp: ^FileExplorer) -> (open_path: string, should_open: 
 	rl.DrawRectangleLinesEx(target, 1, rl.GRAY)
 
 	padding :: 8
-	font_size :: 20
 	line_height :: 24
 
 	visible_rows := max(int((target.height - padding * 2) / line_height), 1)
@@ -52,7 +51,6 @@ draw_and_update :: proc(exp: ^FileExplorer) -> (open_path: string, should_open: 
 		first_visible = exp.idx - visible_rows + 1
 	}
 
-	font := rl.GetFontDefault()
 	for entry, i in entries {
 		if i < first_visible || i >= first_visible + visible_rows {
 			continue
@@ -69,8 +67,19 @@ draw_and_update :: proc(exp: ^FileExplorer) -> (open_path: string, should_open: 
 			)
 		}
 
-		text := strings.clone_to_cstring(entry.name, context.temp_allocator)
+		suffix := ""
+
+		if entry.type == .Directory {
+			suffix = "/"
+		}
+
+		name, err := strings.concatenate({entry.name, suffix})
+		assert(err == nil)
+		defer delete(name)
+
+		text := strings.clone_to_cstring(name, context.temp_allocator)
 		color := rl.WHITE if is_selected else rl.LIGHTGRAY
+
 		rl.DrawTextEx(font, text, {target.x + padding, y}, font_size, 0, color)
 	}
 

@@ -86,14 +86,14 @@ main :: proc() {
 		}
 		renderer.draw(&rend, &ed)
 
-		mod_key: rl.KeyboardKey = .LEFT_CONTROL
-
-		when ODIN_OS == .Darwin {
-			mod_key = .LEFT_SUPER
+		if primary_mod_down() && rl.IsKeyPressed(.O) {
+			exp.should_draw = true
 		}
 
-		if rl.IsKeyDown(mod_key) && rl.IsKeyPressed(.O) {
-			exp.should_draw = true
+		if !exp.should_draw && primary_mod_down() && rl.IsKeyPressed(.S) {
+			if !buffer.save(&buf) {
+				fmt.eprintfln("Failed to save %s", buf.filename)
+			}
 		}
 
 		if exp.should_draw {
@@ -106,4 +106,11 @@ main :: proc() {
 			}
 		}
 	}
+}
+
+primary_mod_down :: proc() -> bool {
+	when ODIN_OS == .Darwin {
+		return rl.IsKeyDown(.LEFT_SUPER) || rl.IsKeyDown(.RIGHT_SUPER)
+	}
+	return rl.IsKeyDown(.LEFT_CONTROL) || rl.IsKeyDown(.RIGHT_CONTROL)
 }

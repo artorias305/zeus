@@ -30,6 +30,11 @@ from_filename :: proc(filename: string) -> Buffer {
 	return buf
 }
 
+save :: proc(buf: ^Buffer) -> bool {
+	text := strings.to_string(buf.builder)
+	return os.write_entire_file(buf.filename, text) == nil
+}
+
 destroy :: proc(buf: ^Buffer) {
 	strings.builder_destroy(&buf.builder)
 	delete(buf.filename)

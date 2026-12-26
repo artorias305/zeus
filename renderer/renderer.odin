@@ -16,13 +16,11 @@ Renderer :: struct {
 }
 
 init :: proc(font: rl.Font, font_size: f32, dpi_scale: f32) -> Renderer {
-	char_size := rl.MeasureTextEx(font, "M", font_size, 0)
-
 	return Renderer {
 		font = font,
 		font_size = font_size,
 		line_height = font_size * 1.25,
-		char_width = char_size.x,
+		char_width = rl.MeasureTextEx(font, "M", font_size, 0).x,
 	}
 }
 

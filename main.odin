@@ -45,7 +45,9 @@ main :: proc() {
 	buf := buffer.from_filename(os.args[1])
 	defer buffer.destroy(&buf)
 
-	ed := editor.init(&buf)
+	ed: editor.Editor
+	editor.init(&ed, &buf)
+	defer editor.destroy(&ed)
 
 	mono_font_size :: 16
 	gui_font_size :: 18
@@ -80,7 +82,7 @@ main :: proc() {
 		rl.ClearBackground(rl.BLACK)
 
 		if !exp.should_draw {
-			editor.update(&ed, f32(rl.GetScreenHeight()), rend.line_height, rend.char_width)
+			editor.update(&ed, f32(rl.GetScreenHeight()), rend.line_height, rend.font, rend.font_size)
 		}
 		renderer.draw(&rend, &ed)
 
@@ -97,9 +99,10 @@ main :: proc() {
 		if exp.should_draw {
 			if open_path, should_open := file_explorer.draw_and_update(&exp, gui_font, gui_font_size);
 			   should_open {
+				editor.destroy(&ed)
 				buffer.destroy(&buf)
 				buf = buffer.from_filename(open_path)
-				ed = editor.init(&buf)
+				editor.init(&ed, &buf)
 			}
 		}
 	}

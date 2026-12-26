@@ -53,10 +53,7 @@ draw_and_update :: proc(
 	line_height :: 24
 
 	visible_rows := max(int((target.height - padding * 2) / line_height), 1)
-	first_visible := 0
-	if exp.idx >= visible_rows {
-		first_visible = exp.idx - visible_rows + 1
-	}
+	first_visible := max(exp.idx - visible_rows + 1, 0)
 
 	for entry, i in entries {
 		if i < first_visible || i >= first_visible + visible_rows {
@@ -71,11 +68,7 @@ draw_and_update :: proc(
 			rl.DrawRectangleRec({target.x + 2, y, target.width - 4, line_height}, rl.GRAY)
 		}
 
-		suffix := ""
-
-		if entry.type == .Directory {
-			suffix = "/"
-		}
+		suffix := "/" if entry.type == .Directory else ""
 
 		name, err := strings.concatenate({entry.name, suffix})
 		assert(err == nil)

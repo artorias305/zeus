@@ -74,6 +74,17 @@ KEY_BINDINGS :: []Key_Binding {
 	{.KP_ENTER, .None, false, .New_Line},
 }
 
+MACOS_KEY_BINDINGS :: []Key_Binding {
+	{.LEFT, .Primary, false, .Hard_Line_Start},
+	{.LEFT, .Primary, true, .Select_Hard_Line_Start},
+	{.RIGHT, .Primary, false, .Hard_Line_End},
+	{.RIGHT, .Primary, true, .Select_Hard_Line_End},
+	{.UP, .Primary, false, .Start},
+	{.UP, .Primary, true, .Select_Start},
+	{.DOWN, .Primary, false, .End},
+	{.DOWN, .Primary, true, .Select_End},
+}
+
 init :: proc(ed: ^Editor, buf: ^buffer.Buffer) {
 	ed.buffer = buf
 	ed.lines = make([dynamic]Line)
@@ -140,11 +151,29 @@ update :: proc(ed: ^Editor, screen_height, line_height: f32, font: rl.Font, font
 	primary_down, word_down, shift_down := modifier_keys_down()
 
 	for binding in KEY_BINDINGS {
-		pressed := rl.IsKeyPressed(binding.key) || rl.IsKeyPressedRepeat(binding.key)
-		if pressed && mods_match(binding.mod, primary_down, word_down, shift_down, binding.shift) {
-			prepare_command(ed, binding.cmd, font, font_size, visible_lines)
-			edit.perform_command(&ed.state, binding.cmd)
-			rebuild_layout(ed)
+		apply_key_binding(
+			ed,
+			binding,
+			primary_down,
+			word_down,
+			shift_down,
+			font,
+			font_size,
+			visible_lines,
+		)
+	}
+	when ODIN_OS == .Darwin {
+		for binding in MACOS_KEY_BINDINGS {
+			apply_key_binding(
+				ed,
+				binding,
+				primary_down,
+				word_down,
+				shift_down,
+				font,
+				font_size,
+				visible_lines,
+			)
 		}
 	}
 
@@ -203,6 +232,22 @@ handle_mouse :: proc(
 
 	if rl.IsMouseButtonReleased(.LEFT) {
 		ed.dragging = false
+	}
+}
+
+apply_key_binding :: proc(
+	ed: ^Editor,
+	binding: Key_Binding,
+	primary_down, word_down, shift_down: bool,
+	font: rl.Font,
+	font_size: f32,
+	visible_lines: int,
+) {
+	pressed := rl.IsKeyPressed(binding.key) || rl.IsKeyPressedRepeat(binding.key)
+	if pressed && mods_match(binding.mod, primary_down, word_down, shift_down, binding.shift) {
+		prepare_command(ed, binding.cmd, font, font_size, visible_lines)
+		edit.perform_command(&ed.state, binding.cmd)
+		rebuild_layout(ed)
 	}
 }
 

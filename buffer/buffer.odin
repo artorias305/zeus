@@ -18,21 +18,19 @@ from_filename :: proc(filename: string) -> Buffer {
 		builder  = strings.builder_make(),
 	}
 
-	content := string(file_data)
 	when ODIN_OS == .Windows {
-		replaced, was_allocation := strings.replace_all(content, "\r\n", "\n")
+		replaced, was_allocation := strings.replace_all(string(file_data), "\r\n", "\n")
 		defer if was_allocation {delete(replaced)}
 		strings.write_string(&buf.builder, replaced)
 	} else {
-		strings.write_string(&buf.builder, content)
+		strings.write_string(&buf.builder, string(file_data))
 	}
 
 	return buf
 }
 
 save :: proc(buf: ^Buffer) -> bool {
-	text := strings.to_string(buf.builder)
-	return os.write_entire_file(buf.filename, text) == nil
+	return os.write_entire_file(buf.filename, strings.to_string(buf.builder)) == nil
 }
 
 destroy :: proc(buf: ^Buffer) {

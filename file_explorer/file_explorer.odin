@@ -1,5 +1,6 @@
 package file_explorer
 
+import "../ui"
 import "core:os"
 import "core:strings"
 import rl "vendor:raylib"
@@ -14,30 +15,21 @@ FileExplorer :: struct {
 	path_buffer:      [PATH_BUFFER_SIZE]byte,
 }
 
-draw_and_update :: proc(
-	exp: ^FileExplorer,
-	font: rl.Font,
-	font_size: f32,
-) -> (
-	open_path: string,
-	should_open: bool,
-) {
-	target := explorer_position_and_size()
+draw_and_update :: proc(exp: ^FileExplorer, u: ^ui.Ui) -> (open_path: string, should_open: bool) {
+	target := ui.popup_rect(0.5, 0.5, 0.1)
+
+	if !ui.popup_begin(u, target) {
+		exp.should_draw = false
+		return "", false
+	}
 
 	exp.should_draw = true
-	if rl.IsKeyPressed(.ESCAPE) {
-		exp.should_draw = false
-	}
 
 	entries, err := os.read_all_directory_by_path(exp.source_directory, context.temp_allocator)
 	assert(err == nil)
 
 	entry_count := len(entries)
-	if entry_count > 0 {
-		exp.idx = clamp(exp.idx, 0, entry_count - 1)
-	} else {
-		exp.idx = 0
-	}
+	exp.idx = clamp(exp.idx, 0, max(entry_count - 1, 0))
 
 	if rl.IsKeyPressed(.DOWN) && entry_count > 0 {
 		exp.idx = min(exp.idx + 1, entry_count - 1)
@@ -46,26 +38,16 @@ draw_and_update :: proc(
 		exp.idx = max(exp.idx - 1, 0)
 	}
 
-	rl.DrawRectangleRec(target, rl.DARKGRAY)
-	rl.DrawRectangleLinesEx(target, 1, rl.GRAY)
+	ui.panel(target)
 
-	padding :: 8
 	line_height :: 24
 
-	visible_rows := max(int((target.height - padding * 2) / line_height), 1)
-	first_visible := max(exp.idx - visible_rows + 1, 0)
+	visible_rows := max(int((target.height - ui.PADDING * 2) / line_height), 1)
+	first, last := ui.visible_range(entry_count, exp.idx, visible_rows)
 
 	for entry, i in entries {
-		if i < first_visible || i >= first_visible + visible_rows {
+		if i < first || i >= last {
 			continue
-		}
-
-		row := i - first_visible
-		y := target.y + padding + f32(row * line_height)
-		is_selected := i == exp.idx
-
-		if is_selected {
-			rl.DrawRectangleRec({target.x + 2, y, target.width - 4, line_height}, rl.GRAY)
 		}
 
 		suffix := "/" if entry.type == .Directory else ""
@@ -74,10 +56,15 @@ draw_and_update :: proc(
 		assert(err == nil)
 		defer delete(name)
 
-		text := strings.clone_to_cstring(name, context.temp_allocator)
-		color := rl.WHITE if is_selected else rl.LIGHTGRAY
-
-		rl.DrawTextEx(font, text, {target.x + padding, y}, font_size, 0, color)
+		row_rect := rl.Rectangle {
+			x      = target.x + 2,
+			y      = target.y + ui.PADDING + f32((i - first) * line_height),
+			width  = target.width - 4,
+			height = line_height,
+		}
+		if ui.row(u, row_rect, name, i == exp.idx) {
+			exp.idx = i
+		}
 	}
 
 	if rl.IsKeyPressed(.BACKSPACE) {
@@ -93,6 +80,7 @@ draw_and_update :: proc(
 			set_source_directory(exp, selected.fullpath)
 		} else {
 			exp.should_draw = false
+			ui.popup_close(u)
 			return selected.fullpath, true
 		}
 	}
@@ -110,21 +98,4 @@ set_source_directory :: proc(exp: ^FileExplorer, directory: string) -> bool {
 	exp.source_directory = string(exp.path_buffer[:n])
 	exp.idx = 0
 	return true
-}
-
-@(private)
-explorer_position_and_size :: proc() -> rl.Rectangle {
-	screen_width := rl.GetScreenWidth()
-	screen_height := rl.GetScreenHeight()
-
-	explorer_width := cast(f32)screen_width / 2
-	explorer_height := cast(f32)screen_height / 2
-
-	padding_x := cast(int)(cast(f32)screen_width * 0.1)
-	padding_y := cast(int)(cast(f32)screen_height * 0.1)
-
-	x := max(cast(f32)padding_x, cast(f32)screen_width / 2 - explorer_width / 2)
-	y := cast(f32)padding_y
-
-	return {width = explorer_width, height = explorer_height, x = x, y = y}
 }

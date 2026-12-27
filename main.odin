@@ -4,6 +4,7 @@ import "./buffer"
 import "./editor"
 import "./file_explorer"
 import "./renderer"
+import "./ui"
 import "core:fmt"
 import "core:math"
 import "core:mem"
@@ -63,6 +64,9 @@ main :: proc() {
 	rend := renderer.init(mono_font, 16, dpi_scale)
 	defer renderer.destroy(&rend)
 
+	ui_ctx := ui.init(ui.Config{font = gui_font, font_size = gui_font_size})
+	defer ui.destroy(&ui_ctx)
+
 	sources_directory, err := os.get_working_directory(context.allocator)
 	assert(err == nil)
 	defer delete(sources_directory)
@@ -80,11 +84,13 @@ main :: proc() {
 
 		rl.ClearBackground(rl.BLACK)
 
+		ui.begin_frame(&ui_ctx)
+
 		if buffer.file_changed_externally(buf) && buffer.reload(&buf) {
 			editor.reload(&ed)
 		}
 
-		if !exp.should_draw {
+		if !exp.should_draw && !ui.captures_keyboard(&ui_ctx) {
 			editor.update(
 				&ed,
 				f32(rl.GetScreenHeight()),
@@ -95,7 +101,10 @@ main :: proc() {
 		}
 		renderer.draw(&rend, &ed)
 
-		if primary_mod_down() && rl.IsKeyPressed(.O) {
+		if !exp.should_draw &&
+		   !ui.captures_keyboard(&ui_ctx) &&
+		   primary_mod_down() &&
+		   rl.IsKeyPressed(.O) {
 			exp.should_draw = true
 		}
 
@@ -106,11 +115,8 @@ main :: proc() {
 		}
 
 		if exp.should_draw {
-			if open_path, should_open := file_explorer.draw_and_update(
-				&exp,
-				gui_font,
-				gui_font_size,
-			); should_open {
+			if open_path, should_open := file_explorer.draw_and_update(&exp, &ui_ctx);
+			   should_open {
 				editor.destroy(&ed)
 				buffer.destroy(&buf)
 				buf = buffer.from_filename(open_path)

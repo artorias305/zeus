@@ -8,6 +8,7 @@ import rl "vendor:raylib"
 
 DOUBLE_CLICK_TIME :: 0.35
 DOUBLE_CLICK_DISTANCE_SQ :: 16.0
+TAB_COLUMNS :: 4
 
 Line :: struct {
 	start, end: int,
@@ -141,11 +142,19 @@ update :: proc(ed: ^Editor, screen_height, line_height: f32, font: rl.Font, font
 	before := ed.state.selection
 
 	inserted := false
+	got_tab_char := false
 	for r := rl.GetCharPressed(); r != 0; r = rl.GetCharPressed() {
-		if r < 32 || r == 127 {
+		if r == '\t' {
+			got_tab_char = true
+		}
+		if (r < 32 && r != '\t') || r == 127 {
 			continue
 		}
 		edit.input_rune(&ed.state, r)
+		inserted = true
+	}
+	if !got_tab_char && (rl.IsKeyPressed(.TAB) || rl.IsKeyPressedRepeat(.TAB)) {
+		edit.input_rune(&ed.state, '\t')
 		inserted = true
 	}
 	if inserted {
@@ -421,8 +430,49 @@ text_width :: proc(font: rl.Font, font_size: f32, text: string) -> f32 {
 	if len(text) == 0 {
 		return 0
 	}
-	cstr := strings.clone_to_cstring(text, context.temp_allocator)
-	return rl.MeasureTextEx(font, cstr, font_size, 0).x
+
+	if !contains_tab(text) {
+		cstr := strings.clone_to_cstring(text, context.temp_allocator)
+		return rl.MeasureTextEx(font, cstr, font_size, 0).x
+	}
+
+	space_width := rl.MeasureTextEx(font, " ", font_size, 0).x
+	tab_width := space_width * TAB_COLUMNS
+	x := f32(0)
+	chunk_start := 0
+
+	for i in 0 ..< len(text) {
+		if text[i] != '\t' {
+			continue
+		}
+		if i > chunk_start {
+			cstr := strings.clone_to_cstring(text[chunk_start:i], context.temp_allocator)
+			x += rl.MeasureTextEx(font, cstr, font_size, 0).x
+		}
+		remainder := x - f32(int(x / tab_width)) * tab_width
+		if remainder == 0 {
+			x += tab_width
+		} else {
+			x += tab_width - remainder
+		}
+		chunk_start = i + 1
+	}
+
+	if chunk_start < len(text) {
+		cstr := strings.clone_to_cstring(text[chunk_start:], context.temp_allocator)
+		x += rl.MeasureTextEx(font, cstr, font_size, 0).x
+	}
+	return x
+}
+
+@(private)
+contains_tab :: proc(text: string) -> bool {
+	for i in 0 ..< len(text) {
+		if text[i] == '\t' {
+			return true
+		}
+	}
+	return false
 }
 
 caret_x :: proc(ed: ^Editor, font: rl.Font, font_size: f32, offset: int) -> f32 {

@@ -80,9 +80,32 @@ draw_line_tokens :: proc(
 			continue
 		}
 
-		x := editor.text_width(rend.font, rend.font_size, text[line.start:start])
-		cstr := strings.clone_to_cstring(text[start:end], context.temp_allocator)
-		rl.DrawTextEx(rend.font, cstr, {x, y}, rend.font_size, 0, color_for_kind(tok.kind))
+		draw_text_range(rend, text, line, start, end, y, color_for_kind(tok.kind))
+	}
+}
+
+draw_text_range :: proc(
+	rend: ^Renderer,
+	text: string,
+	line: editor.Line,
+	start, end: int,
+	y: f32,
+	color: rl.Color,
+) {
+	i := start
+	for i < end {
+		if text[i] == '\t' {
+			i += 1
+			continue
+		}
+		piece_start := i
+		for i < end && text[i] != '\t' {
+			i += 1
+		}
+
+		x := editor.text_width(rend.font, rend.font_size, text[line.start:piece_start])
+		cstr := strings.clone_to_cstring(text[piece_start:i], context.temp_allocator)
+		rl.DrawTextEx(rend.font, cstr, {x, y}, rend.font_size, 0, color)
 	}
 }
 
@@ -163,9 +186,20 @@ draw_cursor :: proc(rend: ^Renderer, ed: ^editor.Editor, text: string, visible_l
 			if width > 0 {
 				block_width = width
 			}
+			if grapheme.text == "\t" {
+				block_width =
+					editor.text_width(
+						rend.font,
+						rend.font_size,
+						line_text[:caret_in_line + len(grapheme.text)],
+					) -
+					x
+			}
 			rl.DrawRectangleRec({x, y, block_width, rend.line_height}, rl.WHITE)
-			char_text := strings.clone_to_cstring(grapheme.text, context.temp_allocator)
-			rl.DrawTextEx(rend.font, char_text, {x, y}, rend.font_size, 0, rl.BLACK)
+			if grapheme.text != "\t" {
+				char_text := strings.clone_to_cstring(grapheme.text, context.temp_allocator)
+				rl.DrawTextEx(rend.font, char_text, {x, y}, rend.font_size, 0, rl.BLACK)
+			}
 			return
 		}
 	}

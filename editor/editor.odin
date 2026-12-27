@@ -95,6 +95,7 @@ init :: proc(ed: ^Editor, buf: ^buffer.Buffer) {
 	ed.state.selection = {0, 0}
 	ed.state.translate_by_grapheme = true
 	ed.state.word_class = edit.word_class_ascii
+	ed.state.options = {.Keep_Indent}
 
 	ed.state.set_clipboard = proc(_: rawptr, text: string) -> bool {
 		rl.SetClipboardText(strings.clone_to_cstring(text, context.temp_allocator))
@@ -141,10 +142,14 @@ update :: proc(ed: ^Editor, screen_height, line_height: f32, font: rl.Font, font
 
 	before := ed.state.selection
 
+	shift_held := rl.IsKeyDown(.LEFT_SHIFT) || rl.IsKeyDown(.RIGHT_SHIFT)
 	inserted := false
 	got_tab_char := false
 	for r := rl.GetCharPressed(); r != 0; r = rl.GetCharPressed() {
 		if r == '\t' {
+			if shift_held {
+				continue
+			}
 			got_tab_char = true
 		}
 		if (r < 32 && r != '\t') || r == 127 {
@@ -154,8 +159,14 @@ update :: proc(ed: ^Editor, screen_height, line_height: f32, font: rl.Font, font
 		inserted = true
 	}
 	if !got_tab_char && (rl.IsKeyPressed(.TAB) || rl.IsKeyPressedRepeat(.TAB)) {
-		edit.input_rune(&ed.state, '\t')
-		inserted = true
+		if shift_held {
+			if outdent(ed) {
+				buffer.mark_modified(ed.buffer)
+			}
+		} else {
+			edit.input_rune(&ed.state, '\t')
+			inserted = true
+		}
 	}
 	if inserted {
 		buffer.mark_modified(ed.buffer)
@@ -463,6 +474,57 @@ text_width :: proc(font: rl.Font, font_size: f32, text: string) -> f32 {
 		x += rl.MeasureTextEx(font, cstr, font_size, 0).x
 	}
 	return x
+}
+
+@(private)
+outdent :: proc(ed: ^Editor) -> bool {
+	text := strings.to_string(ed.buffer.builder)
+	lo, hi := edit.sorted_selection(&ed.state)
+	first_line := line_index_at_offset(ed, lo)
+	last_line := line_index_at_offset(ed, hi)
+
+	if last_line > first_line && hi == ed.lines[last_line].start {
+		last_line -= 1
+	}
+
+	removals := make([dynamic]Line, context.temp_allocator)
+	for line_index in first_line ..= last_line {
+		line := ed.lines[line_index]
+		start := line.start
+		end := start
+		if start < line.end && text[start] == '\t' {
+			end = start + 1
+		} else {
+			for end < line.end && end - start < TAB_COLUMNS && text[end] == ' ' {
+				end += 1
+			}
+		}
+		if end > start {
+			append(&removals, Line{start, end})
+		}
+	}
+	if len(removals) == 0 {
+		return false
+	}
+
+	edit.undo_group_begin(&ed.state)
+	defer edit.undo_group_end(&ed.state)
+
+	for i := len(removals) - 1; i >= 0; i -= 1 {
+		removal := removals[i]
+		edit.remove(&ed.state, removal.start, removal.end)
+		removed := removal.end - removal.start
+		for sel_i in 0 ..< 2 {
+			sel := ed.state.selection[sel_i]
+			if sel >= removal.end {
+				ed.state.selection[sel_i] = sel - removed
+			} else if sel > removal.start {
+				ed.state.selection[sel_i] = removal.start
+			}
+		}
+	}
+	rebuild_layout(ed)
+	return true
 }
 
 @(private)

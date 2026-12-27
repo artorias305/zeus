@@ -234,3 +234,34 @@ test_mods_match :: proc(t: ^testing.T) {
 		testing.expect_value(t, mods_match(.Word, false, false, false, false), false)
 	}
 }
+
+@(test)
+test_outdent_removes_tab_and_spaces :: proc(t: ^testing.T) {
+	ed: Editor
+	buf: buffer.Buffer
+	make_test_editor(&ed, &buf, "\tfoo\n    bar\nbaz")
+	defer destroy_test_editor(&ed, &buf)
+
+	ed.state.selection = {1, 1}
+	testing.expect(t, outdent(&ed))
+	testing.expect_value(t, strings.to_string(buf.builder), "foo\n    bar\nbaz")
+
+	ed.state.selection = {9, 9}
+	testing.expect(t, outdent(&ed))
+	testing.expect_value(t, strings.to_string(buf.builder), "foo\nbar\nbaz")
+
+	ed.state.selection = {8, 8}
+	testing.expect(t, !outdent(&ed))
+}
+
+@(test)
+test_auto_indent_keeps_leading_whitespace :: proc(t: ^testing.T) {
+	ed: Editor
+	buf: buffer.Buffer
+	make_test_editor(&ed, &buf, "\t\tfoo")
+	defer destroy_test_editor(&ed, &buf)
+
+	ed.state.selection = {5, 5}
+	edit.perform_command(&ed.state, .New_Line)
+	testing.expect_value(t, strings.to_string(buf.builder), "\t\tfoo\n\t\t")
+}

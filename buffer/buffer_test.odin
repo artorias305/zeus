@@ -202,3 +202,30 @@ test_is_modified_tracks_edits_save_and_reload :: proc(t: ^testing.T) {
 	testing.expect(t, reload(&buf), "reload should succeed")
 	testing.expect_value(t, is_modified(&buf), false)
 }
+
+@(test)
+test_save_as_writes_content_and_updates_filename :: proc(t: ^testing.T) {
+	dir :: "/tmp/zeus_test_buffer_save_as"
+	origin :: "/tmp/zeus_test_buffer_save_as/origin.txt"
+	target :: "/tmp/zeus_test_buffer_save_as/target.txt"
+
+	os.remove_all(dir)
+	defer os.remove_all(dir)
+	testing.expect(t, os.make_directory_all(dir) == nil, "could not create test directory")
+	testing.expect(t, os.write_entire_file(origin, "hello\n") == nil, "could not write test file")
+
+	buf := from_filename(origin)
+	defer destroy(&buf)
+
+	strings.write_string(&buf.builder, "!")
+	mark_modified(&buf)
+
+	testing.expect(t, save_as(&buf, target), "save_as should succeed")
+	testing.expect_value(t, buf.filename, target)
+	testing.expect_value(t, is_modified(&buf), false)
+
+	data, read_err := os.read_entire_file(target, context.allocator)
+	defer delete(data)
+	testing.expect(t, read_err == nil, "could not read saved file")
+	testing.expect_value(t, string(data), "hello\n!")
+}

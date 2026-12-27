@@ -3,6 +3,7 @@ package main
 import "./buffer"
 import "./editor"
 import "./file_explorer"
+import "./palette"
 import "./renderer"
 import "./statusline"
 import "./syntax"
@@ -12,6 +13,34 @@ import "core:math"
 import "core:mem"
 import "core:os"
 import rl "vendor:raylib"
+
+Command :: enum {
+	New_File,
+	Save_File,
+	Save_File_As,
+	Open_File,
+	Toggle_Statusline,
+	Change_Syntax,
+}
+
+COMMAND_ITEMS :: []palette.Item {
+	{"New File", int(Command.New_File)},
+	{"Save File", int(Command.Save_File)},
+	{"Save File As", int(Command.Save_File_As)},
+	{"Open File", int(Command.Open_File)},
+	{"Toggle Statusline", int(Command.Toggle_Statusline)},
+	{"Change Syntax Highlighting", int(Command.Change_Syntax)},
+}
+
+LANGUAGE_ITEMS :: []palette.Item {
+	{"Plain", int(syntax.Language.Plain)},
+	{"Odin", int(syntax.Language.Odin)},
+}
+
+Palette_Mode :: enum {
+	Commands,
+	Languages,
+}
 
 main :: proc() {
 	when ODIN_DEBUG {
@@ -66,7 +95,8 @@ main :: proc() {
 	rend := renderer.init(mono_font, 16, dpi_scale)
 	defer renderer.destroy(&rend)
 
-	renderer.set_language(&rend, syntax.language_for_filename(buf.filename))
+	language := syntax.language_for_filename(buf.filename)
+	renderer.set_language(&rend, language)
 
 	ui_ctx := ui.init(ui.Config{font = gui_font, font_size = gui_font_size})
 	defer ui.destroy(&ui_ctx)
@@ -80,6 +110,10 @@ main :: proc() {
 		should_draw      = false,
 	}
 
+	pal: palette.Palette
+	pal_mode := Palette_Mode.Commands
+	show_statusline := true
+
 	for !rl.WindowShouldClose() {
 		defer free_all(context.temp_allocator)
 
@@ -90,11 +124,13 @@ main :: proc() {
 
 		ui.begin_frame(&ui_ctx)
 
+		popup_open := exp.should_draw || pal.should_draw
+
 		if buffer.file_changed_externally(buf) && buffer.reload(&buf) {
 			editor.reload(&ed)
 		}
 
-		if !exp.should_draw && !ui.captures_keyboard(&ui_ctx) {
+		if !popup_open && !ui.captures_keyboard(&ui_ctx) {
 			editor.update(
 				&ed,
 				f32(rl.GetScreenHeight()),
@@ -104,30 +140,78 @@ main :: proc() {
 			)
 		}
 		renderer.draw(&rend, &ed)
-		statusline.draw(&ui_ctx, &buf, &ed)
-
-		if !exp.should_draw &&
-		   !ui.captures_keyboard(&ui_ctx) &&
-		   primary_mod_down() &&
-		   rl.IsKeyPressed(.O) {
-			exp.should_draw = true
+		if show_statusline {
+			statusline.draw(&ui_ctx, &buf, &ed, language)
 		}
 
-		if !exp.should_draw && primary_mod_down() && rl.IsKeyPressed(.S) {
-			if !buffer.save(&buf) {
-				fmt.eprintfln("Failed to save %s", buf.filename)
+		if !popup_open && !ui.captures_keyboard(&ui_ctx) {
+			if primary_mod_down() && rl.IsKeyPressed(.O) {
+				exp.mode = .Open
+				exp.should_draw = true
+			}
+
+			if primary_mod_down() && shift_mod_down() && rl.IsKeyPressed(.P) {
+				pal_mode = .Commands
+				palette.open(&pal, COMMAND_ITEMS, "Type a command...")
+			}
+
+			if primary_mod_down() && rl.IsKeyPressed(.S) {
+				if !buffer.save(&buf) {
+					fmt.eprintfln("Failed to save %s", buf.filename)
+				}
 			}
 		}
 
 		if exp.should_draw {
 			if open_path, should_open := file_explorer.draw_and_update(&exp, &ui_ctx);
 			   should_open {
-				editor.destroy(&ed)
-				buffer.destroy(&buf)
-				buf = buffer.from_filename(open_path)
-				editor.init(&ed, &buf)
+				if exp.mode == .Save_As {
+					if buffer.save_as(&buf, open_path) {
+						language = syntax.language_for_filename(buf.filename)
+						renderer.set_language(&rend, language)
+					} else {
+						fmt.eprintfln("Failed to save %s", open_path)
+					}
+				} else {
+					editor.destroy(&ed)
+					buffer.destroy(&buf)
+					buf = buffer.from_filename(open_path)
+					editor.init(&ed, &buf)
 
-				renderer.set_language(&rend, syntax.language_for_filename(buf.filename))
+					language = syntax.language_for_filename(buf.filename)
+					renderer.set_language(&rend, language)
+				}
+			}
+		}
+
+		if pal.should_draw {
+			if value, chosen := palette.draw_and_update(&pal, &ui_ctx); chosen {
+				switch pal_mode {
+				case .Commands:
+					switch Command(value) {
+					case .New_File:
+						exp.mode = .Open
+						exp.should_draw = true
+					case .Save_File:
+						if !buffer.save(&buf) {
+							fmt.eprintfln("Failed to save %s", buf.filename)
+						}
+					case .Save_File_As:
+						exp.mode = .Save_As
+						exp.should_draw = true
+					case .Open_File:
+						exp.mode = .Open
+						exp.should_draw = true
+					case .Toggle_Statusline:
+						show_statusline = !show_statusline
+					case .Change_Syntax:
+						pal_mode = .Languages
+						palette.open(&pal, LANGUAGE_ITEMS, "Select syntax highlighting...")
+					}
+				case .Languages:
+					language = syntax.Language(value)
+					renderer.set_language(&rend, language)
+				}
 			}
 		}
 	}
@@ -138,4 +222,8 @@ primary_mod_down :: proc() -> bool {
 		return rl.IsKeyDown(.LEFT_SUPER) || rl.IsKeyDown(.RIGHT_SUPER)
 	}
 	return rl.IsKeyDown(.LEFT_CONTROL) || rl.IsKeyDown(.RIGHT_CONTROL)
+}
+
+shift_mod_down :: proc() -> bool {
+	return rl.IsKeyDown(.LEFT_SHIFT) || rl.IsKeyDown(.RIGHT_SHIFT)
 }

@@ -53,6 +53,25 @@ save :: proc(buf: ^Buffer) -> bool {
 	return true
 }
 
+save_as :: proc(buf: ^Buffer, filename: string) -> bool {
+	if os.write_entire_file(filename, strings.to_string(buf.builder)) != nil {
+		return false
+	}
+
+	delete(buf.filename)
+	buf.filename = strings.clone(filename)
+	update_saved_text(buf)
+	buf.dirty = false
+
+	info, err := os.stat(filename, context.temp_allocator)
+	if err == nil {
+		buf.last_saved = info.modification_time
+		os.file_info_delete(info, context.temp_allocator)
+	}
+
+	return true
+}
+
 destroy :: proc(buf: ^Buffer) {
 	strings.builder_destroy(&buf.builder)
 	delete(buf.filename)

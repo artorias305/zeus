@@ -11,7 +11,12 @@ import rl "vendor:raylib"
 
 HEIGHT :: 28
 
-draw :: proc(u: ^ui.Ui, buf: ^buffer.Buffer, ed: ^editor.Editor) {
+draw :: proc(
+	u: ^ui.Ui,
+	buf: ^buffer.Buffer,
+	ed: ^editor.Editor,
+	language: syntax.Language,
+) {
 	screen_width := f32(rl.GetScreenWidth())
 	screen_height := f32(rl.GetScreenHeight())
 	bar := rl.Rectangle{0, screen_height - HEIGHT, screen_width, HEIGHT}
@@ -30,9 +35,7 @@ draw :: proc(u: ^ui.Ui, buf: ^buffer.Buffer, ed: ^editor.Editor) {
 	line := ed.lines[line_index]
 	column := caret - line.start + 1
 
-	lang := syntax.language_for_filename(buf.filename)
-
-	right := fmt.tprintf("%s   Ln %d, Col %d", language_name(lang), line_index + 1, column)
+	right := fmt.tprintf("%s   Ln %d, Col %d", language_name(language), line_index + 1, column)
 	right_size := ui.text_size(u, right)
 	ui.text(u, {bar.x + bar.width - right_size.x - ui.PADDING, y}, right, rl.LIGHTGRAY)
 }

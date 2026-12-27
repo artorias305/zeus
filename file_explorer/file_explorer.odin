@@ -11,9 +11,15 @@ PATH_BUFFER_SIZE :: 4096
 INPUT_HEIGHT :: 28
 LINE_HEIGHT :: 24
 
+Mode :: enum {
+	Open,
+	Save_As,
+}
+
 FileExplorer :: struct {
 	source_directory: string,
 	should_draw:      bool,
+	mode:             Mode,
 	idx:              int,
 	path_buffer:      [PATH_BUFFER_SIZE]byte,
 	query:            [PATH_BUFFER_SIZE]byte,
@@ -99,7 +105,8 @@ draw_and_update :: proc(exp: ^FileExplorer, u: ^ui.Ui) -> (open_path: string, sh
 
 	input_y := input_rect.y + (INPUT_HEIGHT - u.font_size) / 2
 	if exp.query_len == 0 {
-		ui.text(u, {input_rect.x + ui.PADDING, input_y}, "Search or create file...", rl.GRAY)
+		placeholder := "Save as..." if exp.mode == .Save_As else "Search or create file..."
+		ui.text(u, {input_rect.x + ui.PADDING, input_y}, placeholder, rl.GRAY)
 	} else {
 		ui.text(u, {input_rect.x + ui.PADDING, input_y}, query, rl.WHITE)
 		caret_x := input_rect.x + ui.PADDING + ui.text_size(u, query).x

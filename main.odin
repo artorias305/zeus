@@ -4,6 +4,7 @@ import "./buffer"
 import "./editor"
 import "./file_explorer"
 import "./renderer"
+import "./statusline"
 import "./ui"
 import "core:fmt"
 import "core:math"
@@ -100,6 +101,7 @@ main :: proc() {
 			)
 		}
 		renderer.draw(&rend, &ed)
+		statusline.draw(&ui_ctx, &buf, &ed)
 
 		if !exp.should_draw &&
 		   !ui.captures_keyboard(&ui_ctx) &&

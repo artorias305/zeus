@@ -51,6 +51,11 @@ text :: proc(u: ^Ui, pos: rl.Vector2, s: string, color: rl.Color) {
 	rl.DrawTextEx(u.font, cstr, pos, u.font_size, 0, color)
 }
 
+text_size :: proc(u: ^Ui, s: string) -> rl.Vector2 {
+	cstr := strings.clone_to_cstring(s, context.temp_allocator)
+	return rl.MeasureTextEx(u.font, cstr, u.font_size, 0)
+}
+
 button :: proc(u: ^Ui, r: rl.Rectangle, label: string) -> bool {
 	hovered := point_in_rect(u.mouse, r)
 	fill := rl.GRAY if hovered else rl.DARKGRAY

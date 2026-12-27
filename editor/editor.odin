@@ -140,11 +140,16 @@ update :: proc(ed: ^Editor, screen_height, line_height: f32, font: rl.Font, font
 
 	before := ed.state.selection
 
+	inserted := false
 	for r := rl.GetCharPressed(); r != 0; r = rl.GetCharPressed() {
 		if r < 32 || r == 127 {
 			continue
 		}
 		edit.input_rune(&ed.state, r)
+		inserted = true
+	}
+	if inserted {
+		buffer.mark_modified(ed.buffer)
 	}
 	rebuild_layout(ed)
 
@@ -247,7 +252,23 @@ apply_key_binding :: proc(
 	if pressed && mods_match(binding.mod, primary_down, word_down, shift_down, binding.shift) {
 		prepare_command(ed, binding.cmd, font, font_size, visible_lines)
 		edit.perform_command(&ed.state, binding.cmd)
+		track_command_history(ed, binding.cmd)
 		rebuild_layout(ed)
+	}
+}
+
+track_command_history :: proc(ed: ^Editor, cmd: edit.Command) {
+	#partial switch cmd {
+	case .Undo, .Redo:
+		buffer.sync_modified_after_history(ed.buffer)
+	case .New_Line,
+	     .Cut,
+	     .Paste,
+	     .Backspace,
+	     .Delete,
+	     .Delete_Word_Left,
+	     .Delete_Word_Right:
+		buffer.mark_modified(ed.buffer)
 	}
 }
 

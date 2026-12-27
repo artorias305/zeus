@@ -7,7 +7,9 @@ import "core:time"
 Buffer :: struct {
 	filename:   string,
 	builder:    strings.Builder,
+	saved_text: string,
 	last_saved: time.Time,
+	dirty:      bool,
 }
 
 from_filename :: proc(filename: string) -> Buffer {
@@ -21,6 +23,7 @@ from_filename :: proc(filename: string) -> Buffer {
 	}
 
 	set_builder_content(&buf.builder, file_data)
+	buf.saved_text = strings.clone(strings.to_string(buf.builder))
 
 	info, stat_err := os.stat(filename, context.temp_allocator)
 	if stat_err == nil {
@@ -36,6 +39,9 @@ save :: proc(buf: ^Buffer) -> bool {
 		return false
 	}
 
+	update_saved_text(buf)
+	buf.dirty = false
+
 	info, err := os.stat(buf.filename, context.temp_allocator)
 	if err == nil {
 		buf.last_saved = info.modification_time
@@ -48,7 +54,20 @@ save :: proc(buf: ^Buffer) -> bool {
 destroy :: proc(buf: ^Buffer) {
 	strings.builder_destroy(&buf.builder)
 	delete(buf.filename)
+	delete(buf.saved_text)
 	buf^ = {}
+}
+
+mark_modified :: proc(buf: ^Buffer) {
+	buf.dirty = true
+}
+
+sync_modified_after_history :: proc(buf: ^Buffer) {
+	buf.dirty = strings.to_string(buf.builder) != buf.saved_text
+}
+
+is_modified :: proc(buf: ^Buffer) -> bool {
+	return buf.dirty
 }
 
 file_changed_externally :: proc(buf: Buffer) -> bool {
@@ -69,6 +88,8 @@ reload :: proc(buf: ^Buffer) -> bool {
 	defer delete(file_data)
 
 	set_builder_content(&buf.builder, file_data)
+	update_saved_text(buf)
+	buf.dirty = false
 
 	info, stat_err := os.stat(buf.filename, context.temp_allocator)
 	if stat_err == nil {
@@ -77,6 +98,12 @@ reload :: proc(buf: ^Buffer) -> bool {
 	}
 
 	return true
+}
+
+@(private)
+update_saved_text :: proc(buf: ^Buffer) {
+	delete(buf.saved_text)
+	buf.saved_text = strings.clone(strings.to_string(buf.builder))
 }
 
 @(private)

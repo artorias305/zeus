@@ -163,3 +163,42 @@ test_reload_updates_buffer_from_external_change :: proc(t: ^testing.T) {
 	testing.expect_value(t, strings.to_string(buf.builder), "external\n")
 	testing.expect_value(t, file_changed_externally(buf), false)
 }
+
+@(test)
+test_is_modified_tracks_edits_save_and_reload :: proc(t: ^testing.T) {
+	dir :: "/tmp/zeus_test_buffer_modified"
+	path :: "/tmp/zeus_test_buffer_modified/file.txt"
+
+	os.remove_all(dir)
+	defer os.remove_all(dir)
+	testing.expect(t, os.make_directory_all(dir) == nil, "could not create test directory")
+	testing.expect(t, os.write_entire_file(path, "hello\n") == nil, "could not write test file")
+
+	buf := from_filename(path)
+	defer destroy(&buf)
+
+	testing.expect_value(t, is_modified(&buf), false)
+
+	strings.write_string(&buf.builder, "!")
+	mark_modified(&buf)
+	testing.expect_value(t, is_modified(&buf), true)
+
+	strings.builder_reset(&buf.builder)
+	strings.write_string(&buf.builder, "hello\n")
+	testing.expect_value(t, is_modified(&buf), true)
+
+	sync_modified_after_history(&buf)
+	testing.expect_value(t, is_modified(&buf), false)
+
+	strings.write_string(&buf.builder, "?")
+	mark_modified(&buf)
+	testing.expect(t, save(&buf), "save should succeed")
+	testing.expect_value(t, is_modified(&buf), false)
+
+	strings.write_string(&buf.builder, "!")
+	mark_modified(&buf)
+	testing.expect_value(t, is_modified(&buf), true)
+
+	testing.expect(t, reload(&buf), "reload should succeed")
+	testing.expect_value(t, is_modified(&buf), false)
+}

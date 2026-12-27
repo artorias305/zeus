@@ -2,6 +2,7 @@ package statusline
 
 import "../buffer"
 import "../editor"
+import "../syntax"
 import "../ui"
 import "core:fmt"
 import "core:os"
@@ -29,7 +30,19 @@ draw :: proc(u: ^ui.Ui, buf: ^buffer.Buffer, ed: ^editor.Editor) {
 	line := ed.lines[line_index]
 	column := caret - line.start + 1
 
-	right := fmt.tprintf("Ln %d, Col %d", line_index + 1, column)
+	lang := syntax.language_for_filename(buf.filename)
+
+	right := fmt.tprintf("%s   Ln %d, Col %d", language_name(lang), line_index + 1, column)
 	right_size := ui.text_size(u, right)
 	ui.text(u, {bar.x + bar.width - right_size.x - ui.PADDING, y}, right, rl.LIGHTGRAY)
+}
+
+language_name :: proc(lang: syntax.Language) -> string {
+	switch lang {
+	case .Plain:
+		return "Plain"
+	case .Odin:
+		return "Odin"
+	}
+	return "Plain"
 }

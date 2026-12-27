@@ -10,6 +10,7 @@ Buffer :: struct {
 	saved_text: string,
 	last_saved: time.Time,
 	dirty:      bool,
+	revision:   u64,
 }
 
 from_filename :: proc(filename: string) -> Buffer {
@@ -23,6 +24,7 @@ from_filename :: proc(filename: string) -> Buffer {
 	}
 
 	set_builder_content(&buf.builder, file_data)
+	buf.revision = 1
 	buf.saved_text = strings.clone(strings.to_string(buf.builder))
 
 	info, stat_err := os.stat(filename, context.temp_allocator)
@@ -60,10 +62,12 @@ destroy :: proc(buf: ^Buffer) {
 
 mark_modified :: proc(buf: ^Buffer) {
 	buf.dirty = true
+	buf.revision += 1
 }
 
 sync_modified_after_history :: proc(buf: ^Buffer) {
 	buf.dirty = strings.to_string(buf.builder) != buf.saved_text
+	buf.revision += 1
 }
 
 is_modified :: proc(buf: ^Buffer) -> bool {
@@ -88,6 +92,7 @@ reload :: proc(buf: ^Buffer) -> bool {
 	defer delete(file_data)
 
 	set_builder_content(&buf.builder, file_data)
+	buf.revision += 1
 	update_saved_text(buf)
 	buf.dirty = false
 

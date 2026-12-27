@@ -5,6 +5,7 @@ import "./editor"
 import "./file_explorer"
 import "./renderer"
 import "./statusline"
+import "./syntax"
 import "./ui"
 import "core:fmt"
 import "core:math"
@@ -65,6 +66,8 @@ main :: proc() {
 	rend := renderer.init(mono_font, 16, dpi_scale)
 	defer renderer.destroy(&rend)
 
+	renderer.set_language(&rend, syntax.language_for_filename(buf.filename))
+
 	ui_ctx := ui.init(ui.Config{font = gui_font, font_size = gui_font_size})
 	defer ui.destroy(&ui_ctx)
 
@@ -123,6 +126,8 @@ main :: proc() {
 				buffer.destroy(&buf)
 				buf = buffer.from_filename(open_path)
 				editor.init(&ed, &buf)
+
+				renderer.set_language(&rend, syntax.language_for_filename(buf.filename))
 			}
 		}
 	}
